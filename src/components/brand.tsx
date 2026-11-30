@@ -20,11 +20,26 @@ export function Mark({ className }: { className?: string }) {
   );
 }
 
+/**
+ * The studio logo (public/logo): black on light pages, white in dark mode, or
+ * always white (tone="white") on surfaces that are dark in both themes. Size it by height.
+ */
+export function Logo({ className, tone = "auto" }: { className?: string; tone?: "auto" | "white" }) {
+  if (tone === "white") {
+    return <img src="/logo/logo-white.png" alt={APP_NAME} width={962} height={190} className={cn("h-4 w-auto", className)} />;
+  }
+  return (
+    <>
+      <img src="/logo/logo-black.png" alt={APP_NAME} width={962} height={190} className={cn("h-4 w-auto dark:hidden", className)} />
+      <img src="/logo/logo-white.png" alt={APP_NAME} width={962} height={190} className={cn("hidden h-4 w-auto dark:block", className)} />
+    </>
+  );
+}
+
 export function Wordmark({ href = "/dashboard", className }: { href?: string; className?: string }) {
   return (
-    <Link href={href} className={cn("inline-flex items-center gap-2.5 font-semibold text-ink", className)}>
-      <Mark />
-      <span className="truncate text-[15px] tracking-[-0.015em]">{APP_NAME}</span>
+    <Link href={href} aria-label={APP_NAME} className={cn("inline-flex items-center", className)}>
+      <Logo />
     </Link>
   );
 }

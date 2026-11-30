@@ -374,6 +374,8 @@ export interface GalleryPhotoPage {
 
 export interface GalleryPhotoDetail extends GalleryPhoto {
   full_url: string | null;
+  /** The original from Drive; null while the photographer has downloads off. */
+  download_url: string | null;
   comments: Comment[];
   position: number;
   scoped_count: number;

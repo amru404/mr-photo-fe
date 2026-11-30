@@ -3,6 +3,9 @@
 /* Dark mode follows the .dark class next-themes puts on <html>. */
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* Short screens (laptops at 768px tall and less): the guest pages tighten their copy. */
+@custom-variant short (@media (max-height: 820px));
+
 /*
  * Semantic tokens. Components use only these names (bg-surface, text-muted,
  * border-line, bg-status-editing-soft …), never raw colours, so a rebrand or

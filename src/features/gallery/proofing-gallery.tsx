@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { keepPreviousData, useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, ChevronRight, Heart, ImageIcon, Lock, MessageSquare } from "lucide-react";
+import { Check, ChevronRight, Download, Heart, ImageIcon, Lock, MessageSquare } from "lucide-react";
 import { useToast } from "@/components/ui/feedback";
 import { FieldError, Textarea } from "@/components/ui/field";
 import { Meter } from "@/components/ui/meter";
@@ -408,6 +408,18 @@ function PhotoViewer({
               >
                 {photo.comments.length ? <span className="font-mono tracking-normal tabular">{photo.comments.length}</span> : "Comment"}
               </ActionButton>
+            )}
+            {photo?.download_url && (
+              <a
+                href={photo.download_url}
+                download
+                aria-label={`Download ${photo.filename}`}
+                title="Download the original"
+                className={actionClass("secondary", "max-sm:px-3")}
+              >
+                <Download className="size-4" />
+                <span className="max-sm:sr-only">Download</span>
+              </a>
             )}
           </div>
 
