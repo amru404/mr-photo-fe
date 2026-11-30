@@ -2,15 +2,17 @@
 
 import { useState, type ReactNode } from "react";
 import Link from "next/link";
-import { Mail, Pencil, Phone, UserRound } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { Mail, Pencil, Phone, Trash2, UserRound } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { CopyButton } from "@/components/ui/copy-button";
-import { useConfirm } from "@/components/ui/feedback";
+import { Dialog } from "@/components/ui/dialog";
+import { useConfirm, useToast } from "@/components/ui/feedback";
 import { Checkbox, Field, Hint, Input, PasswordInput } from "@/components/ui/field";
 import { Pill } from "@/components/ui/pill";
 import { SwitchRow } from "@/components/ui/switch";
-import { api } from "@/lib/api";
+import { api, ApiError } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { dateTime, longDate, relative } from "@/lib/format";
 import type { ProjectDetail } from "@/lib/types";
@@ -59,6 +61,29 @@ export function SettingsTab({ project, onEditClient }: { project: ProjectDetail;
   const [busy, setBusy] = useState<"save" | "regenerate" | null>(null);
   const [saved, setSaved] = useState(false);
   const [regenerated, setRegenerated] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [confirmTitle, setConfirmTitle] = useState("");
+  const [deleteError, setDeleteError] = useState<string>();
+  const router = useRouter();
+  const toast = useToast();
+
+  async function remove() {
+    setDeleting(true);
+    setDeleteError(undefined);
+    try {
+      await api.delete(`/projects/${project.id}`, { confirm_title: confirmTitle });
+      client.removeQueries({ queryKey: projectKey(project.id) });
+      client.invalidateQueries({ queryKey: ["projects"] });
+      client.invalidateQueries({ queryKey: ["overview"] });
+      toast("Project deleted.");
+      router.push("/projects");
+    } catch (error) {
+      setDeleteError(error instanceof ApiError ? (error.field("confirm_title") ?? error.message) : "Couldn't delete the project.");
+    } finally {
+      setDeleting(false);
+    }
+  }
 
   async function save(event: React.FormEvent) {
     event.preventDefault();
@@ -290,6 +315,64 @@ export function SettingsTab({ project, onEditClient }: { project: ProjectDetail;
           </Button>
         </div>
       </form>
+
+      <section className="mt-7 flex flex-col gap-4 rounded-card border border-negative/40 bg-surface p-5 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h2 className="deck-title text-negative">Delete project</h2>
+          <p className="mt-1 text-sm text-muted">
+            Permanently removes this project with its photos, selections, comments and downloads. The Google Drive folder is not touched.
+          </p>
+        </div>
+        <Button
+          variant="danger"
+          icon={<Trash2 className="size-3.5" />}
+          onClick={() => {
+            setConfirmTitle("");
+            setDeleteError(undefined);
+            setDeleteOpen(true);
+          }}
+        >
+          Delete project
+        </Button>
+      </section>
+
+      <Dialog
+        open={deleteOpen}
+        onClose={() => !deleting && setDeleteOpen(false)}
+        title={`Delete “${project.title}”?`}
+        description="This cannot be undone. Type the project name to confirm."
+        size="sm"
+        footer={
+          <>
+            <Button onClick={() => setDeleteOpen(false)} disabled={deleting}>
+              Cancel
+            </Button>
+            <Button
+              variant="danger"
+              loading={deleting}
+              disabled={confirmTitle !== project.title}
+              onClick={remove}
+            >
+              Delete permanently
+            </Button>
+          </>
+        }
+      >
+        <Field label="Project name" error={deleteError}>
+          {(id) => (
+            <Input
+              id={id}
+              autoComplete="off"
+              value={confirmTitle}
+              onChange={(event) => {
+                setConfirmTitle(event.target.value);
+                setDeleteError(undefined);
+              }}
+              invalid={!!deleteError}
+            />
+          )}
+        </Field>
+      </Dialog>
     </div>
   );
 }

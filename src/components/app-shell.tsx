@@ -85,6 +85,12 @@ function AccountMenu({ user }: { user: User }) {
               <Tags className="size-4 text-muted" />
               Project categories
             </Link>
+            {user.is_admin && (
+              <Link role="menuitem" href="/admin" className="flex h-9 items-center gap-2.5 rounded-control px-2.5 text-sm text-ink hover:bg-raised">
+                <UserRound className="size-4 text-muted" />
+                Accounts
+              </Link>
+            )}
             <BookingFormItem enabled={open && !user.must_verify_email} />
             <button
               role="menuitem"
@@ -187,6 +193,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 { href: "/projects/new", label: "New project", match: (path: string) => path === "/projects/new" },
                 { href: "/profile", label: "Profile", match: (path: string) => path === "/profile" },
                 { href: "/categories", label: "Project categories", match: (path: string) => path.startsWith("/categories") },
+                ...(user?.is_admin ? [{ href: "/admin", label: "Accounts", match: (path: string) => path.startsWith("/admin") }] : []),
               ].map(
                 ({ href, label, match }) => (
                   <li key={href}>

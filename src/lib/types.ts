@@ -19,6 +19,7 @@ export interface User {
   brand_name: string | null;
   email_verified_at: string | null;
   must_verify_email: boolean;
+  is_admin: boolean;
 }
 
 export interface Paginated {
