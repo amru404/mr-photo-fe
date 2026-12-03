@@ -12,11 +12,20 @@ export type BookingFilter = BookingRequestStatus | "all";
 
 export const BOOKING_LINK_KEY = ["booking-link"] as const;
 
-/** One page of `GET /booking-requests`. The pending first page doubles as the nav badge's count. */
-export const bookingListKey = (status: BookingFilter, page: number) => ["booking-requests", { status, page }] as const;
+/** A column the bookings table is sorted by; none means each status's own order. */
+export interface BookingSort {
+  sort: string;
+  direction: "asc" | "desc";
+}
 
-export const fetchBookingList = (status: BookingFilter, page: number) =>
-  api.get<BookingRequestList>(`/booking-requests${query({ status, page: page > 1 ? page : null })}`);
+/** One page of `GET /booking-requests`. The pending first page (unsorted) doubles as the nav badge's count. */
+export const bookingListKey = (status: BookingFilter, page: number, sort?: BookingSort) =>
+  ["booking-requests", sort?.sort ? { status, page, sort: sort.sort, direction: sort.direction } : { status, page }] as const;
+
+export const fetchBookingList = (status: BookingFilter, page: number, sort?: BookingSort) =>
+  api.get<BookingRequestList>(
+    `/booking-requests${query({ status, page: page > 1 ? page : null, sort: sort?.sort || null, direction: sort?.sort ? sort.direction : null })}`,
+  );
 
 const fetchBookingLink = () => api.get<BookingLink>("/booking-link");
 

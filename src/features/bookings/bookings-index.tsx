@@ -8,7 +8,7 @@ import { Button, ButtonLink } from "@/components/ui/button";
 import { EmptyState, LoadError } from "@/components/ui/notice";
 import { Spinner } from "@/components/ui/spinner";
 import { BOOKING_COLUMNS as COLUMNS, BookingRowsSkeleton, PAGE } from "@/components/page-skeletons";
-import { TABLE_HEAD } from "@/components/ui/table";
+import { SortHeader, TABLE_HEAD, type SortState } from "@/components/ui/table";
 import { cn } from "@/lib/cn";
 import { count, relative } from "@/lib/format";
 import type { BookingRequest, BookingRequestList } from "@/lib/types";
@@ -48,10 +48,13 @@ export function BookingsIndex() {
   const status: BookingFilter = isFilter(statusParam) ? statusParam : "pending";
   const page = Number(url.get("page", "1")) || 1;
   const setStatus = (value: BookingFilter) => url.set({ status: value, page: null }, { defaults: { status: "pending" } });
+  // No sort in the URL means each status's own order (upcoming shoots first for pending), shown as no active column.
+  const sort: SortState = { sort: url.get("sort"), direction: url.get("direction") === "desc" ? "desc" : "asc" };
+  const setSort = (next: SortState) => url.set({ sort: next.sort, direction: next.direction, page: null });
 
   const list = useQuery({
-    queryKey: bookingListKey(status, page),
-    queryFn: () => fetchBookingList(status, page),
+    queryKey: bookingListKey(status, page, sort),
+    queryFn: () => fetchBookingList(status, page, sort),
     placeholderData: keepPreviousData,
   });
 
@@ -104,11 +107,11 @@ export function BookingsIndex() {
         ) : (
           <>
             <div className={cn(TABLE_HEAD, COLUMNS)}>
-              <span>Requested by</span>
-              <span>Phone</span>
-              <span>Shoot</span>
-              <span>Location</span>
-              <span>Status</span>
+              <SortHeader label="Requested by" column="name" state={sort} onSort={setSort} />
+              <SortHeader label="Phone" column="phone" state={sort} onSort={setSort} />
+              <SortHeader label="Shoot" column="shoot_date" state={sort} onSort={setSort} />
+              <SortHeader label="Location" column="location" state={sort} onSort={setSort} />
+              <SortHeader label="Status" column="status" state={sort} onSort={setSort} />
               <span>{status === "declined" ? "Reason" : "Actions"}</span>
             </div>
             <ul className={cn("divide-y divide-rule transition-opacity", list.isPlaceholderData && "opacity-60")}>
