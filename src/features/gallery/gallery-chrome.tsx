@@ -3,11 +3,10 @@
 import Link from "next/link";
 import type { ButtonHTMLAttributes, HTMLAttributes, ReactNode } from "react";
 import { ChevronLeft, Link2Off } from "lucide-react";
-import { BrandInitial, Mark } from "@/components/brand";
+import { BrandInitial, Logo } from "@/components/brand";
 import { Spinner } from "@/components/ui/spinner";
 import { ThemeSwitch } from "@/components/ui/theme-toggle";
 import { cn } from "@/lib/cn";
-import { APP_NAME } from "@/lib/config";
 
 /** The app's gutters, centred at the gallery's width. */
 export const PAGE = "mx-auto w-full max-w-[1240px] px-4 sm:px-6 lg:px-10";
@@ -48,8 +47,8 @@ export function GalleryFooter() {
   return (
     <footer className="flex justify-center px-4 pb-[calc(env(safe-area-inset-bottom)+7.5rem)] pt-12">
       <p className="eyebrow inline-flex items-center gap-2">
-        <Mark className="size-4" />
-        Powered by {APP_NAME}
+        Powered by
+        <Logo className="h-3" />
       </p>
     </footer>
   );
