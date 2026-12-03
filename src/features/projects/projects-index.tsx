@@ -464,15 +464,48 @@ function ProjectTable({ projects, sort, onSort }: { projects: ProjectSummary[]; 
   );
 }
 
-/** "13–24 of 40" on the left, square previous/next on the right, like the Overview's scroll buttons. */
-export function Pager({ meta, onPage }: { meta: Paginated; onPage: (page: number) => void }) {
-  if (meta.last_page <= 1) return null;
+/**
+ * "13–24 of 40" on the left, square previous/next on the right, like the
+ * Overview's scroll buttons. With `perPage`, a rows-per-page select joins
+ * the left side and the bar shows even on a single page.
+ */
+export function Pager({
+  meta,
+  onPage,
+  perPage,
+}: {
+  meta: Paginated;
+  onPage: (page: number) => void;
+  perPage?: { value: number; options: readonly number[]; onChange: (value: number) => void };
+}) {
+  if (meta.last_page <= 1 && !perPage) return null;
   const button = "flex size-9 items-center justify-center rounded-[10px] border border-line bg-surface text-muted transition-colors hover:text-ink disabled:pointer-events-none disabled:opacity-40";
   return (
-    <nav aria-label="Pagination" className="flex items-center justify-between gap-4 border-t border-rule px-5 py-3">
-      <p className="font-mono text-xs text-muted tabular">
-        {number(meta.from ?? 0)}–{number(meta.to ?? 0)} of {number(meta.total)}
-      </p>
+    <nav aria-label="Pagination" className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-rule px-5 py-3">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        {perPage && (
+          <label className="flex items-center gap-2 text-xs text-muted">
+            Rows
+            <span className="relative flex h-8 items-center rounded-[8px] border border-line bg-surface">
+              <select
+                value={perPage.value}
+                onChange={(event) => perPage.onChange(Number(event.target.value))}
+                className="h-full appearance-none rounded-[8px] bg-transparent ps-2.5 pe-7 font-mono text-xs text-ink outline-none tabular focus-visible:ring-2 focus-visible:ring-accent-track"
+              >
+                {perPage.options.map((option) => (
+                  <option key={option} value={option}>
+                    {option}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown className="pointer-events-none absolute end-2 size-3.5 text-faint" aria-hidden="true" />
+            </span>
+          </label>
+        )}
+        <p className="font-mono text-xs text-muted tabular">
+          {number(meta.from ?? 0)}–{number(meta.to ?? 0)} of {number(meta.total)}
+        </p>
+      </div>
       <div className="flex items-center gap-2">
         <button type="button" className={button} disabled={meta.current_page <= 1} onClick={() => onPage(meta.current_page - 1)} aria-label="Previous page">
           <ChevronLeft className="size-4" />

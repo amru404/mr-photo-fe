@@ -18,14 +18,38 @@ export interface BookingSort {
   direction: "asc" | "desc";
 }
 
-/** One page of `GET /booking-requests`. The pending first page (unsorted) doubles as the nav badge's count. */
-export const bookingListKey = (status: BookingFilter, page: number, sort?: BookingSort) =>
-  ["booking-requests", sort?.sort ? { status, page, sort: sort.sort, direction: sort.direction } : { status, page }] as const;
+/** Rows per page the table offers; 20 is the API's default. */
+export const BOOKING_PER_PAGE = [10, 20, 50, 100] as const;
+export const DEFAULT_PER_PAGE = 20;
 
-export const fetchBookingList = (status: BookingFilter, page: number, sort?: BookingSort) =>
-  api.get<BookingRequestList>(
-    `/booking-requests${query({ status, page: page > 1 ? page : null, sort: sort?.sort || null, direction: sort?.sort ? sort.direction : null })}`,
-  );
+/** The table's sort, search and page size; left out, the API's defaults. */
+export interface BookingListOptions {
+  sort?: BookingSort;
+  search?: string;
+  perPage?: number;
+}
+
+/** Only what differs from the defaults, so the plain pending first page keeps one key. */
+function listParams(status: BookingFilter, page: number, { sort, search, perPage }: BookingListOptions = {}) {
+  return {
+    status,
+    page: page > 1 ? page : null,
+    sort: sort?.sort || null,
+    direction: sort?.sort ? sort.direction : null,
+    search: search?.trim() || null,
+    per_page: perPage && perPage !== DEFAULT_PER_PAGE ? perPage : null,
+  };
+}
+
+/** One page of `GET /booking-requests`. The pending first page (no options) doubles as the nav badge's count. */
+export const bookingListKey = (status: BookingFilter, page: number, options?: BookingListOptions) => {
+  const { status: _status, page: _page, ...rest } = listParams(status, page, options);
+  const extra = Object.fromEntries(Object.entries(rest).filter(([, value]) => value !== null));
+  return ["booking-requests", { status, page, ...extra }] as const;
+};
+
+export const fetchBookingList = (status: BookingFilter, page: number, options?: BookingListOptions) =>
+  api.get<BookingRequestList>(`/booking-requests${query(listParams(status, page, options))}`);
 
 const fetchBookingLink = () => api.get<BookingLink>("/booking-link");
 

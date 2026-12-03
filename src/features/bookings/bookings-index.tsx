@@ -1,9 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { ArrowUpRight, Check, Copy, Link2, RefreshCw } from "lucide-react";
+import { ArrowUpRight, Check, Copy, Link2, RefreshCw, Search, X } from "lucide-react";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { EmptyState, LoadError } from "@/components/ui/notice";
 import { Spinner } from "@/components/ui/spinner";
@@ -18,7 +18,9 @@ import { FileThumbs } from "@/features/booking-form/answers-view";
 import { Chip, ChipCount, Pager } from "@/features/projects/projects-index";
 import { DpProofPill, PendingDot, RequestActions, RequestStatusBadge, requestWhen } from "./request-actions";
 import {
+  BOOKING_PER_PAGE,
   bookingListKey,
+  DEFAULT_PER_PAGE,
   fetchBookingList,
   useBookingLink,
   useCopyBookingLink,
@@ -51,10 +53,25 @@ export function BookingsIndex() {
   // No sort in the URL means each status's own order (upcoming shoots first for pending), shown as no active column.
   const sort: SortState = { sort: url.get("sort"), direction: url.get("direction") === "desc" ? "desc" : "asc" };
   const setSort = (next: SortState) => url.set({ sort: next.sort, direction: next.direction, page: null });
+  const perPageParam = Number(url.get("per_page"));
+  const perPage = (BOOKING_PER_PAGE as readonly number[]).includes(perPageParam) ? perPageParam : DEFAULT_PER_PAGE;
+  // Typed now, sent once typing pauses; kept in the URL like the Projects search.
+  const [search, setSearch] = useState(url.get("search"));
+  const [debounced, setDebounced] = useState(search);
 
+  useEffect(() => {
+    const timer = setTimeout(() => setDebounced(search.trim()), 300);
+    return () => clearTimeout(timer);
+  }, [search]);
+
+  useEffect(() => {
+    if (debounced !== url.get("search")) url.set({ search: debounced, page: null });
+  }, [debounced]);
+
+  const options = { sort, search: debounced, perPage };
   const list = useQuery({
-    queryKey: bookingListKey(status, page, sort),
-    queryFn: () => fetchBookingList(status, page, sort),
+    queryKey: bookingListKey(status, page, options),
+    queryFn: () => fetchBookingList(status, page, options),
     placeholderData: keepPreviousData,
   });
 
@@ -69,19 +86,33 @@ export function BookingsIndex() {
 
   return (
     <div className={PAGE}>
-      {/* Toolbar: status chips like the Projects index. */}
-      <div className="no-scrollbar overflow-x-auto">
-        <div role="group" aria-label="Filter by status" className="inline-flex items-center gap-1 rounded-[12px] border border-line bg-surface p-1">
-          {FILTERS.map((filter) => (
-            <Chip key={filter.value} on={status === filter.value} onClick={() => setStatus(filter.value)}>
-              {filter.value === "pending" && <PendingDot className={cn("size-2", status === "pending" ? "border-ground" : "border-faint")} />}
-              {filter.value === "accepted" && <span className="size-2 rounded-full bg-status-completed" />}
-              {filter.value === "declined" && <span className="size-2 rounded-full bg-status-expired" />}
-              {filter.label}
-              {list.data?.counts && <ChipCount on={status === filter.value}>{filterCount(list.data.counts, filter.value)}</ChipCount>}
-            </Chip>
-          ))}
+      {/* Toolbar: status chips and search, like the Projects index. */}
+      <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
+        <div className="no-scrollbar overflow-x-auto">
+          <div role="group" aria-label="Filter by status" className="inline-flex items-center gap-1 rounded-[12px] border border-line bg-surface p-1">
+            {FILTERS.map((filter) => (
+              <Chip key={filter.value} on={status === filter.value} onClick={() => setStatus(filter.value)}>
+                {filter.value === "pending" && <PendingDot className={cn("size-2", status === "pending" ? "border-ground" : "border-faint")} />}
+                {filter.value === "accepted" && <span className="size-2 rounded-full bg-status-completed" />}
+                {filter.value === "declined" && <span className="size-2 rounded-full bg-status-expired" />}
+                {filter.label}
+                {list.data?.counts && <ChipCount on={status === filter.value}>{filterCount(list.data.counts, filter.value)}</ChipCount>}
+              </Chip>
+            ))}
+          </div>
         </div>
+
+        <label className="relative flex h-[42px] min-w-0 items-center rounded-[12px] border border-line bg-surface xl:w-80">
+          <Search className="pointer-events-none absolute start-3 size-4 text-faint" aria-hidden="true" />
+          <input
+            type="search"
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+            placeholder="Search name, email, phone, location or category"
+            aria-label="Search booking requests"
+            className="size-full rounded-[12px] bg-transparent ps-9 pe-3 text-[13px] text-ink outline-none placeholder:text-faint focus-visible:ring-2 focus-visible:ring-accent-track"
+          />
+        </label>
       </div>
 
       <section className="relative mt-4 overflow-hidden rounded-[20px] border border-line bg-surface">
@@ -89,7 +120,9 @@ export function BookingsIndex() {
           <div className="min-w-0">
             <p className="eyebrow">Bookings</p>
             <p className="mt-1 text-sm font-semibold text-ink">{heading}</p>
-            <p className="truncate text-xs text-muted">{list.data ? count(list.data.meta.total, "request") : "Loading…"}</p>
+            <p className="truncate text-xs text-muted">
+              {list.data ? `${count(list.data.meta.total, "request")}${debounced ? ` matching “${debounced}”` : ""}` : "Loading…"}
+            </p>
           </div>
           <BookingLinkBar />
         </header>
@@ -102,7 +135,20 @@ export function BookingsIndex() {
           </div>
         ) : list.data.data.length === 0 ? (
           <div className="p-4">
-            <EmptyList status={status} />
+            {debounced ? (
+              <EmptyState
+                title="No requests match"
+                action={
+                  <Button variant="secondary" onClick={() => setSearch("")} icon={<X className="size-4" />}>
+                    Clear search
+                  </Button>
+                }
+              >
+                Nothing in {FILTERS.find((filter) => filter.value === status)!.label.toLowerCase()} matches “{debounced}”. Try another name, email or phone.
+              </EmptyState>
+            ) : (
+              <EmptyList status={status} />
+            )}
           </div>
         ) : (
           <>
@@ -119,7 +165,15 @@ export function BookingsIndex() {
                 <RequestRow key={request.id} request={request} />
               ))}
             </ul>
-            <Pager meta={list.data.meta} onPage={(next) => url.set({ page: next > 1 ? next : null })} />
+            <Pager
+              meta={list.data.meta}
+              onPage={(next) => url.set({ page: next > 1 ? next : null })}
+              perPage={{
+                value: perPage,
+                options: BOOKING_PER_PAGE,
+                onChange: (value) => url.set({ per_page: value === DEFAULT_PER_PAGE ? null : value, page: null }),
+              }}
+            />
           </>
         )}
       </section>
