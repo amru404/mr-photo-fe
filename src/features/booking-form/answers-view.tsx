@@ -76,6 +76,44 @@ export function AnswerList({ snapshot, files, className }: { snapshot?: AnswerSn
   );
 }
 
+/**
+ * Small square thumbnails for a row or header (a file icon for PDFs), the
+ * payment proof first and outlined; each opens full size in a new tab.
+ */
+export function FileThumbs({ files, proofId, className }: { files: BookingFile[]; proofId?: number | null; className?: string }) {
+  if (files.length === 0) return null;
+  const ordered = proofId ? [...files].sort((a, b) => Number(b.id === proofId) - Number(a.id === proofId)) : files;
+
+  return (
+    <ul className={cn("flex flex-wrap items-center gap-1.5", className)}>
+      {ordered.map((file) => {
+        const proof = file.id === proofId;
+        return (
+          <li key={file.id}>
+            <a
+              href={file.url}
+              target="_blank"
+              rel="noreferrer"
+              title={proof ? `Payment proof · ${file.name}` : file.name}
+              className={cn(
+                "flex size-10 items-center justify-center overflow-hidden rounded-chip border bg-raised transition-opacity hover:opacity-85",
+                proof ? "border-status-selection ring-1 ring-status-selection" : "border-line",
+              )}
+            >
+              {file.is_image ? (
+                <img src={file.url} alt={file.name} loading="lazy" className="size-full object-cover" />
+              ) : (
+                <FileText className="size-4 text-muted" aria-hidden="true" />
+              )}
+              <span className="sr-only">{proof ? `Payment proof: ${file.name}` : file.name}</span>
+            </a>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
 /** Images as square thumbnails, anything else (PDF) as a file row; each opens in a new tab. */
 export function FileLinks({ files, size = "md", className }: { files: BookingFile[]; size?: "md" | "lg"; className?: string }) {
   const images = files.filter((file) => file.is_image);

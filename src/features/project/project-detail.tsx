@@ -23,6 +23,7 @@ import { useTitle } from "@/lib/use-title";
 import { STUDIO_COLORS } from "@/features/overview/studio-scene";
 import { detailPayload, detailValues, DetailsFields } from "@/features/projects/details-fields";
 import { useOptions } from "@/features/projects/use-options";
+import { BookingFilesStrip, BookingFormTab } from "./booking-form-tab";
 import { DeliveryTab } from "./tab-delivery";
 import { ChangeFolderDialog, PhotosTab } from "./tab-photos";
 import { SelectionsTab } from "./tab-selections";
@@ -37,6 +38,8 @@ const TABS = [
   { key: "delivery", label: "Delivery" },
   { key: "timeline", label: "Timeline" },
   { key: "settings", label: "Settings" },
+  // Only on projects created from a booking request.
+  { key: "booking", label: "Booking form" },
 ] as const;
 
 type TabKey = (typeof TABS)[number]["key"];
@@ -48,7 +51,7 @@ export function ProjectDetailScreen({ id }: { id: string }) {
   const [toolbar, setToolbar] = useState<HTMLDivElement | null>(null);
   const url = useQueryState();
   const requested = url.get("tab", "photos");
-  const tab: TabKey = TABS.some((item) => item.key === requested) ? (requested as TabKey) : "photos";
+  const known: TabKey = TABS.some((item) => item.key === requested) ? (requested as TabKey) : "photos";
   const setTab = (key: TabKey) => url.set({ tab: key, page: null, filter: null, view: null, photo: null }, { defaults: { tab: "photos" } });
 
   useTitle(project.data?.title);
@@ -78,6 +81,9 @@ export function ProjectDetailScreen({ id }: { id: string }) {
   }
 
   const data = project.data;
+  const booking = data.booking_request ?? null;
+  const tabs = TABS.filter((item) => item.key !== "booking" || booking);
+  const tab: TabKey = known === "booking" && !booking ? "photos" : known;
   const station = stationOf(data);
   const stage = data.current_stage;
 
@@ -158,16 +164,19 @@ export function ProjectDetailScreen({ id }: { id: string }) {
           </div>
         </div>
 
+        {booking && <BookingFilesStrip booking={booking} onOpen={() => setTab("booking")} />}
+
         {/* One toolbar row: the section chips, then whatever the open tab needs (filters, view, sync). */}
         <div className="relative flex flex-wrap items-center gap-2 border-t border-rule bg-surface/80 px-5 py-3">
           <div className="no-scrollbar max-w-full overflow-x-auto">
             <nav aria-label="Project sections" className="inline-flex items-center gap-1 rounded-[12px] border border-line bg-surface p-1">
-          {TABS.map((item) => {
+          {tabs.map((item) => {
             const active = item.key === tab;
             const badge =
               item.key === "photos" ? data.counts.photos
               : item.key === "selections" ? data.counts.selections
               : item.key === "delivery" ? data.counts.finals
+              : item.key === "booking" ? (booking?.files?.length || null)
               : null;
             return (
               <button
@@ -200,6 +209,7 @@ export function ProjectDetailScreen({ id }: { id: string }) {
           {tab === "delivery" && <DeliveryTab project={data} onOpenSettings={() => setTab("settings")} />}
           {tab === "timeline" && <TimelineTab project={data} />}
           {tab === "settings" && <SettingsTab project={data} onEditClient={() => setEditing(true)} />}
+          {tab === "booking" && booking && <BookingFormTab booking={booking} />}
         </ToolbarSlot.Provider>
       </div>
 

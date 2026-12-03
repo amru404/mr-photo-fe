@@ -14,6 +14,7 @@ import { count, relative } from "@/lib/format";
 import type { BookingRequest, BookingRequestList } from "@/lib/types";
 import { useQueryState } from "@/lib/use-query-state";
 import { useTitle } from "@/lib/use-title";
+import { FileThumbs } from "@/features/booking-form/answers-view";
 import { Chip, ChipCount, Pager } from "@/features/projects/projects-index";
 import { DpProofPill, PendingDot, RequestActions, RequestStatusBadge, requestWhen } from "./request-actions";
 import {
@@ -150,6 +151,8 @@ function RequestRow({ request }: { request: BookingRequest }) {
             {request.notes}
           </p>
         )}
+        {/* The payment proof and other uploads, right in the list: no need to open the request. */}
+        <FileThumbs files={request.files ?? []} proofId={request.payment_proof?.id} className="mt-2" />
         {/* On a phone the columns fold under the name. */}
         <div className="mt-1.5 space-y-0.5 text-xs text-muted md:hidden">
           <p className="font-mono text-[11px] tabular">

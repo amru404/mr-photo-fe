@@ -183,8 +183,17 @@ export interface ProjectDetail {
   last_viewed_at: string | null;
   counts: { photos: number; selections: number; finals: number };
   current_stage: TimelineEntry | null;
-  /** The booking request this project was created from, if any. */
-  booking_request?: { id: number } | null;
+  /** The booking request this project was created from, if any, with what the client sent through the form. */
+  booking_request?: ProjectBookingRequest | null;
+}
+
+export interface ProjectBookingRequest {
+  id: number;
+  answer_snapshot?: AnswerSnapshot[];
+  /** Uploads; urls need the photographer's session. */
+  files?: BookingFile[];
+  /** The first file of the form's payment-proof question. */
+  payment_proof?: BookingFile | null;
 }
 
 export interface PhotoDetails {
